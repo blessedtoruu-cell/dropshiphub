@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drop Ship Hub</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 40px 20px;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 420px;
+      margin: 40px auto;
+      background: white;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px #0001;
+    }
+    h1 { text-align: center; color: #2563eb; }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    input { border: 1px solid #cbd5e1; }
+    button {
+      border: 0;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    .links { text-align: center; margin-top: 16px; }
+    a { color: #2563eb; cursor: pointer; }
+    #message { text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Drop Ship Hub</h1>
+    <h2 id="formTitle">Вхід</h2>
+
+    <form id="authForm">
+      <input id="name" type="text" placeholder="Повне ім'я" hidden>
+      <input id="email" type="email" placeholder="Електронна пошта" required>
+      <input id="password" type="password" placeholder="Пароль" required>
+      <button type="submit" id="submitButton">Увійти</button>
+    </form>
+
+    <p id="message"></p>
+    <div class="links">
+      <a id="switchLink">Ще не маєте акаунта? Зареєструватися</a>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://127.0.0.1:3000/api/v1';
+    let isRegister = window.location.pathname === '/register';
+
+    const form = document.getElementById('authForm');
+    const nameInput = document.getElementById('name');
+    const title = document.getElementById('formTitle');
+    const submitButton = document.getElementById('submitButton');
+    const switchLink = document.getElementById('switchLink');
+    const message = document.getElementById('message');
+    title.textContent = isRegister ? 'Реєстрація' : 'Вхід';
+submitButton.textContent = isRegister ? 'Зареєструватися' : 'Увійти';
+nameInput.hidden = !isRegister;
+nameInput.required = isRegister;
+switchLink.textContent = isRegister
+  ? 'Уже маєте акаунт? Увійти'
+  : 'Ще не маєте акаунта? Зареєструватися';
+
+    switchLink.addEventListener('click', () => {
+      isRegister = !isRegister;
+      title.textContent = isRegister ? 'Реєстрація' : 'Вхід';
+      submitButton.textContent = isRegister ? 'Зареєструватися' : 'Увійти';
+      nameInput.hidden = !isRegister;
+      nameInput.required = isRegister;
+      switchLink.textContent = isRegister
+        ? 'Уже маєте акаунт? Увійти'
+        : 'Ще не маєте акаунта? Зареєструватися';
+      message.textContent = '';
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.textContent = 'Зачекайте...';
+
+      const data = {
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value
+      };
+
+      if (isRegister) {
+        data.full_name = nameInput.value;
+      }
+
+      try {
+        const response = await fetch(
+          `${API}/auth/${isRegister ? 'register' : 'login'}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Не вдалося виконати запит');
+        }
+
+        localStorage.setItem('token', result.token);
+        window.location.href = '/dashboard';
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>
+
