@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drop Ship Hub — Кабінет</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f4f6f9;
+      color: #222;
+    }
+    .card {
+      background: white;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px #0001;
+    }
+    button {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #2457d6;
+      color: white;
+    }
+    #message { color: #b42318; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Drop Ship Hub</h1>
+    <h2>Особистий кабінет</h2>
+    <p id="message">Завантаження профілю...</p>
+    <div id="profile"></div>
+    <button id="logout">Вийти</button>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const message = document.getElementById('message');
+    const profile = document.getElementById('profile');
+
+    if (!token) {
+      window.location.href = '/login';
+    } else {
+      fetch('http://127.0.0.1:3000/api/v1/users/me', {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      .then(async response => {
+        const data = await response.json();
+
+        if (response.status === 401) {
+          localStorage.removeItem('token');
+          window.location.href = '/login';
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Не вдалося завантажити профіль');
+        }
+
+        message.textContent = 'Ви успішно увійшли!';
+        profile.innerHTML = `
+          <p><strong>Ім’я:</strong> ${data.user.full_name}</p>
+          <p><strong>Email:</strong> ${data.user.email}</p>
+          <p><strong>ID користувача:</strong> ${data.user.id}</p>
+        `;
+      })
+      .catch(error => {
+        message.textContent = error.message;
+      });
+    }
+
+    document.getElementById('logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    });
+  </script>
+</body>
+</html>
+
+
